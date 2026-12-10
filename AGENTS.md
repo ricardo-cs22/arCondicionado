@@ -160,7 +160,7 @@ API **não oficial** do app "Daikin Smart AC" (descoberta pelos projetos `cesarh
 5. **Shadow**: `$aws/things/<thing_id>/shadow/get` (resposta em `get/accepted`, `state.reported` = `{"port1":{...}, "connected", "ac_unit_type"}`, mesmo formato do local) e `.../shadow/update` com `{"state":{"desired":{"port1":{...},"src":5}}}`. Pedido e resposta casam pelo `clientToken`.
 - O `AcViewModel` tenta Wi-Fi local e nuvem em paralelo; o local tem prioridade (`DeviceUi.viaCloud`). Pela nuvem a resposta do comando não traz o estado: a tela fica otimista e a leitura volta 6 s depois (`CLOUD_SETTLE_MS`).
 - Login guardado cifrado com chave do Android Keystore (`SecureStore`, prefs `nuvem`). `allowBackup=false`.
-- Teste da nuvem em casa: `adb shell setprop log.tag.AcForceCloud DEBUG` faz o app ignorar a Wi-Fi local (desligar a Wi-Fi não serve: o app a religa e a depuração por Wi-Fi cai). Depois: `setprop log.tag.AcForceCloud ""`.
+- Teste da nuvem em casa: `adb shell setprop log.tag.AcForceCloud DEBUG` faz o app ignorar a Wi-Fi local (desligar a Wi-Fi não serve: o app a religa e a depuração por Wi-Fi cai). Depois: `setprop log.tag.AcForceCloud INFO`.
 - Existe também `/energydata/device-kwh-data` (consumo em kWh), ainda não usado.
 
 ### 4.7 Interface (redesign)
