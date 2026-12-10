@@ -1,0 +1,11 @@
+# Credenciais e caminho do SDK ficam aqui: nunca versionar
+local.properties
+
+.gradle/
+build/
+app/build/
+.idea/
+*.iml
+.kotlin/
+captures/
+__pycache__/

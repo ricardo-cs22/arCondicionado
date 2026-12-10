@@ -1,0 +1,6 @@
+sdk.dir=C\:\\caminho\\para\\android-sdk
+
+# Aparelhos: nome|chave|IP (IP opcional; o relógio também procura sozinho na rede).
+# Vários aparelhos: separe com ponto e vírgula, ex.: Sala|chave1|;Quarto|chave2|
+# A chave vem do app Daikin Smart AC: Menu > Integrações > Home Assistant.
+daikin.devices=Sala|COLE_A_CHAVE_AQUI|
