@@ -130,7 +130,9 @@ class AcViewModel(app: Application) : AndroidViewModel(app) {
     fun retry() = setVisible(true)
 
     private suspend fun runLoop() {
-        val onWifi = wifi.await(if (cloud.loggedIn) 4_000 else 8_000) != null
+        // Teste: "adb shell setprop log.tag.AcForceCloud DEBUG" ignora a Wi-Fi local e usa só a nuvem.
+        val forceCloud = android.util.Log.isLoggable("AcForceCloud", android.util.Log.DEBUG)
+        val onWifi = !forceCloud && wifi.await(if (cloud.loggedIn) 4_000 else 8_000) != null
         if (_state.value.devices.any { it.ip == null }) {
             // Wi-Fi de casa e nuvem em paralelo: o local ganha quando responde.
             coroutineScope {
