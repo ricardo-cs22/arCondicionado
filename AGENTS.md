@@ -151,7 +151,8 @@ A resposta de um comando traz o estado completo novo, e o app usa esse estado pa
 - **Vibração:** `CLOCK_TICK` só quando a temperatura muda de fato (no limite, não vibra). `CONFIRM` no botão de energia.
 - **Debounce:** único, no `AcViewModel.changeTemperature` (700 ms), usado pelo aro e pelos botões de toque. `changeTemperature` devolve `true` se o valor mudou.
 - **Regras na UI:** a UI só lê `AcStatus.canAdjustTemperature` e `AcMode.tempRange`; não duplique regra de negócio nos Composables.
-- **Estados de conexão:** `DeviceUi.connection(searching)` → CONNECTING / CONNECTED / UNSTABLE / OFFLINE. A pílula do cabeçalho mostra Ligado/Desligado quando conectado e "Conectando…/Reconectando…/Sem conexão" quando não.
+- **Visual atual (referência enviada pelo usuário):** fundo preto puro; só o ícone do modo no topo; arco fino (azul escuro → azul claro) com marcador em anel; temperatura grande com "°"; legenda com o nome do modo; linha "termômetro 25° · botão de energia (só o símbolo, com brilho verde) · sol 31°"; modo e ventilação em texto discreto ("Frio • 5"), ventilação fica azul quando o aro controla a velocidade.
+- **Estados de conexão:** `DeviceUi.connection(searching)` → CONNECTING / CONNECTED / UNSTABLE / OFFLINE. Sem cabeçalho: a legenda sob a temperatura mostra "Conectando…/Reconectando…/Sem conexão" (e "Desligado") no lugar do nome do modo.
 
 ## 5. Configuração
 
