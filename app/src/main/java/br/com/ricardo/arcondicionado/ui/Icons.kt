@@ -20,7 +20,7 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /** Ícones desenhados em vetor (sem biblioteca de ícones), finos e simples. */
-enum class Glyph { Snowflake, Droplet, Fan, Auto, Sun, Thermometer, Power }
+enum class Glyph { Snowflake, Droplet, Fan, Auto, Sun, Thermometer, Power, SwingV, SwingH }
 
 fun AcMode.glyph(): Glyph = when (this) {
     AcMode.COOL -> Glyph.Snowflake
@@ -41,8 +41,24 @@ fun AcIcon(glyph: Glyph, color: Color, size: Dp, modifier: Modifier = Modifier) 
             Glyph.Sun -> sun(color)
             Glyph.Thermometer -> thermometer(color)
             Glyph.Power -> power(color)
+            Glyph.SwingV -> swing(color)
+            Glyph.SwingH -> rotate(90f) { swing(color) }
         }
     }
+}
+
+/** Seta dupla (↕): oscilação. */
+private fun DrawScope.swing(color: Color) {
+    val w = u(0.09f)
+    val top = u(0.08f)
+    val bottom = u(0.92f)
+    val cx = center.x
+    drawLine(color, Offset(cx, top), Offset(cx, bottom), w, StrokeCap.Round)
+    val a = u(0.2f)
+    drawLine(color, Offset(cx, top), Offset(cx - a, top + a), w, StrokeCap.Round)
+    drawLine(color, Offset(cx, top), Offset(cx + a, top + a), w, StrokeCap.Round)
+    drawLine(color, Offset(cx, bottom), Offset(cx - a, bottom - a), w, StrokeCap.Round)
+    drawLine(color, Offset(cx, bottom), Offset(cx + a, bottom - a), w, StrokeCap.Round)
 }
 
 private fun DrawScope.u(f: Float) = size.minDimension * f

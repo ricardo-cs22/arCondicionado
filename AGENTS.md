@@ -120,7 +120,8 @@ Códigos:
 | `mode` | 3 Frio, 2 Seco, 6 Ventilar, 1 Automático, 4 Quente (0 e 7 são tratados como Automático) |
 | `fan` | 17 Automático, 18 Silencioso, 3 / 4 / 5 / 6 / 7 = velocidades 1 a 5 |
 | `temperature` | número em °C (o app arredonda para inteiro) |
-| `v_swing`, `coanda`, `econo`, `powerchill` | 0/1. Existem no protocolo, mas **o app ainda não usa** |
+| `v_swing`, `h_swing` | 0/1. Oscilação vertical/horizontal: botão ↕ (e ↔ se `/device` trouxer `h_sw: 1`) no fim da barra inferior; ciano = ligada |
+| `coanda`, `econo`, `powerchill` | 0/1. Existem no protocolo, mas **o app ainda não usa** |
 
 Comandos enviados (sempre dentro de `{"port1": {...}}`):
 
@@ -130,6 +131,7 @@ Comandos enviados (sempre dentro de `{"port1": {...}}`):
 | Modo | `{"port1":{"mode":3,"power":1}}` (no Seco também vai `"fan":17`) |
 | Temperatura | `{"port1":{"temperature":23}}` |
 | Ventilação | `{"port1":{"fan":5}}` |
+| Oscilação | `{"port1":{"v_swing":1}}` / `{"port1":{"h_swing":1}}` |
 
 A resposta de um comando traz o estado completo novo, e o app usa esse estado para atualizar a tela. Campos ausentes mantêm o valor anterior (`AcStatus.fromJson(json, previous)`).
 
@@ -204,7 +206,6 @@ Teste rápido no PC, sem o relógio: dá para ler o aparelho com um script que a
 
 ## 8. Ideias de evolução (ainda não feitas)
 
-- Oscilação vertical (`v_swing`) e horizontal (`h_swing`, se `/device` trouxer `h_sw: 1`).
 - Presets: Econômico (`econo`) e Turbo (`powerchill`). Na integração oficial, o Turbo bloqueia mudanças de temperatura e de ventilação.
 - Timer de ligar/desligar (`on_timer_*`, `off_timer_*`).
 - **Tile** do Wear OS (atalho na lateral do mostrador) e **complicação** com a temperatura.

@@ -84,6 +84,17 @@ class DaikinProtocolTest {
         assertEquals(FanSpeed.L5, s.fan)
         assertEquals(25.0, s.roomTemp!!, 0.0)
         assertEquals(31.0, s.outTemp!!, 0.0)
+        assertTrue(s.vSwing)
+        assertFalse(s.hSwing)
+    }
+
+    @Test
+    fun swingCommandsAndPartialUpdate() {
+        assertEquals("{\"v_swing\":1}", AcCommands.vSwing(true).toString())
+        assertEquals("{\"h_swing\":0}", AcCommands.hSwing(false).toString())
+        val previous = AcStatus(true, AcMode.COOL, 22, FanSpeed.AUTO, 26.0, 30.0, vSwing = true)
+        val s = AcStatus.fromJson(JSONObject("{\"port1\":{\"temperature\":23}}"), previous)!!
+        assertTrue(s.vSwing)
     }
 
     @Test

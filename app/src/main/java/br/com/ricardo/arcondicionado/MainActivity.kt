@@ -96,6 +96,11 @@ private fun App(viewModel: AcViewModel) {
                 onPower = { device.status?.let { viewModel.setPower(i, !it.power) } },
                 onMode = { nav.navigate("mode/$i") },
                 onFanList = { nav.navigate("fan/$i") },
+                onSwing = { horizontal ->
+                    device.status?.let {
+                        if (horizontal) viewModel.setHSwing(i, !it.hSwing) else viewModel.setVSwing(i, !it.vSwing)
+                    }
+                },
                 onTouchAdjust = { nav.navigate("temp/$i") },
                 onRetry = viewModel::retry,
                 onDevices = {

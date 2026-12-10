@@ -20,6 +20,9 @@ data class DeviceUi(
     val config: AcConfig,
     val ip: String? = null,
     val canHeat: Boolean = false,
+    /** Capacidades de oscilação lidas de /device (v_sw, h_sw). */
+    val canVSwing: Boolean = true,
+    val canHSwing: Boolean = false,
     val status: AcStatus? = null,
     /** Problema de comunicação (leitura/conexão). */
     val error: String? = null,
@@ -125,6 +128,8 @@ class AcViewModel(app: Application) : AndroidViewModel(app) {
                 it.copy(
                     ip = ip,
                     canHeat = info.optInt("heat", 0) == 1,
+                    canVSwing = info.optInt("v_sw", 1) == 1,
+                    canHSwing = info.optInt("h_sw", 0) == 1,
                     status = AcStatus.fromJson(status, it.status),
                     firmware = status.optJSONObject("port1")?.optString("fw_ver")?.ifEmpty { null } ?: it.firmware,
                     error = null,
@@ -169,6 +174,10 @@ class AcViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun setFan(i: Int, speed: FanSpeed) = command(i, AcCommands.fan(speed)) { it.copy(fan = speed) }
+
+    fun setVSwing(i: Int, on: Boolean) = command(i, AcCommands.vSwing(on)) { it.copy(vSwing = on) }
+
+    fun setHSwing(i: Int, on: Boolean) = command(i, AcCommands.hSwing(on)) { it.copy(hSwing = on) }
 
     /**
      * Muda na tela na hora e só envia depois que a pessoa para de mexer (único debounce do app,

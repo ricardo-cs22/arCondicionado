@@ -64,6 +64,9 @@ data class AcStatus(
     val fan: FanSpeed,
     val roomTemp: Double?,
     val outTemp: Double?,
+    /** Oscilação vertical (v_swing) e horizontal (h_swing). */
+    val vSwing: Boolean = false,
+    val hSwing: Boolean = false,
 ) {
     /** Temperatura só é ajustável com o aparelho ligado e num modo que tenha faixa (não Seco/Ventilar). */
     val canAdjustTemperature: Boolean get() = power && mode.tempRange != null
@@ -81,6 +84,8 @@ data class AcStatus(
                 fan = if (p.has("fan")) FanSpeed.fromCode(p.optInt("fan")) else previous?.fan ?: FanSpeed.AUTO,
                 roomTemp = sensors?.takeIf { it.has("room_temp") }?.optDouble("room_temp") ?: previous?.roomTemp,
                 outTemp = sensors?.takeIf { it.has("out_temp") }?.optDouble("out_temp") ?: previous?.outTemp,
+                vSwing = if (p.has("v_swing")) p.optInt("v_swing") == 1 else previous?.vSwing ?: false,
+                hSwing = if (p.has("h_swing")) p.optInt("h_swing") == 1 else previous?.hSwing ?: false,
             )
         }
     }
@@ -97,6 +102,10 @@ object AcCommands {
     fun temperature(value: Int) = JSONObject().put("temperature", value)
 
     fun fan(speed: FanSpeed) = JSONObject().put("fan", speed.code)
+
+    fun vSwing(on: Boolean) = JSONObject().put("v_swing", if (on) 1 else 0)
+
+    fun hSwing(on: Boolean) = JSONObject().put("h_swing", if (on) 1 else 0)
 
     fun wrap(port1: JSONObject) = JSONObject().put("port1", port1)
 }

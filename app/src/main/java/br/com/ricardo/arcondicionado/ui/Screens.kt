@@ -96,6 +96,7 @@ fun ControlPager(
     onPower: () -> Unit,
     onMode: () -> Unit,
     onFanList: () -> Unit,
+    onSwing: (horizontal: Boolean) -> Unit,
     onTouchAdjust: () -> Unit,
     onRetry: () -> Unit,
     onDevices: () -> Unit,
@@ -112,6 +113,7 @@ fun ControlPager(
                 onPower = onPower,
                 onMode = onMode,
                 onFanList = onFanList,
+                onSwing = onSwing,
                 onTouchAdjust = onTouchAdjust,
                 onRetry = onRetry,
                 pageCount = pagerState.pageCount,
@@ -139,6 +141,7 @@ private fun ControlPage(
     onPower: () -> Unit,
     onMode: () -> Unit,
     onFanList: () -> Unit,
+    onSwing: (horizontal: Boolean) -> Unit,
     onTouchAdjust: () -> Unit,
     onRetry: () -> Unit,
     pageCount: Int,
@@ -207,6 +210,7 @@ private fun ControlPage(
                         fanTouches++
                     },
                     onFanList = onFanList,
+                    onSwing = onSwing,
                     onCenterTap = {
                         if (target == BezelTarget.FAN) target = BezelTarget.TEMPERATURE else onTouchAdjust()
                     },
@@ -229,6 +233,7 @@ private fun MainLayout(
     onMode: () -> Unit,
     onFanTap: () -> Unit,
     onFanList: () -> Unit,
+    onSwing: (horizontal: Boolean) -> Unit,
     onCenterTap: () -> Unit,
 ) {
     val fanMode = target == BezelTarget.FAN
@@ -323,6 +328,9 @@ private fun MainLayout(
             onMode = onMode,
             onFan = onFanTap,
             onFanLongClick = onFanList,
+            vSwing = status.vSwing.takeIf { device.canVSwing },
+            hSwing = status.hSwing.takeIf { device.canHSwing },
+            onSwing = onSwing,
             modifier = Modifier.align(Alignment.TopCenter).offset(y = 170.dp),
         )
     }

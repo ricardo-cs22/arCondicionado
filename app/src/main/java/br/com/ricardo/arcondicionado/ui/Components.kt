@@ -354,6 +354,10 @@ fun ModeFanBar(
     onMode: () -> Unit,
     onFan: () -> Unit,
     onFanLongClick: () -> Unit,
+    /** null = o aparelho não tem essa oscilação. */
+    vSwing: Boolean? = null,
+    hSwing: Boolean? = null,
+    onSwing: (horizontal: Boolean) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     Row(
@@ -361,8 +365,35 @@ fun ModeFanBar(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         BarItem(modeGlyph, modeText, active = false, onClick = onMode)
-        Box(Modifier.size(3.dp).clip(CircleShape).background(Muted.copy(alpha = 0.7f)))
+        BarDot()
         BarItem(Glyph.Fan, fanText, active = fanActive, onClick = onFan, onLongClick = onFanLongClick)
+        vSwing?.let { BarDot(); SwingToggle(Glyph.SwingV, it) { onSwing(false) } }
+        hSwing?.let { BarDot(); SwingToggle(Glyph.SwingH, it) { onSwing(true) } }
+    }
+}
+
+@Composable
+private fun BarDot() {
+    Box(Modifier.size(3.dp).clip(CircleShape).background(Muted.copy(alpha = 0.7f)))
+}
+
+/** Oscilação: ícone ciano quando ligada, cinza quando parada. */
+@Composable
+private fun SwingToggle(glyph: Glyph, on: Boolean, onClick: () -> Unit) {
+    val view = LocalView.current
+    val fg by animateColorAsState(if (on) Palette.Cyan else Muted.copy(alpha = 0.6f), tween(200), label = "swing")
+    Box(
+        Modifier
+            .fillMaxHeight()
+            .clip(CircleShape)
+            .clickable {
+                view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                onClick()
+            }
+            .padding(horizontal = 8.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        AcIcon(glyph, fg, 13.dp)
     }
 }
 
