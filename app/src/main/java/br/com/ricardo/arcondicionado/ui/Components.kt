@@ -263,7 +263,7 @@ private fun BigValue(order: Int, text: String, active: Boolean, modifier: Modifi
         Text(
             text = t,
             color = color,
-            fontSize = if (t.trimEnd('°').all { it.isDigit() }) 52.sp else 28.sp,
+            fontSize = if (t.trimEnd('°').all { it.isDigit() }) 44.sp else 28.sp,
             fontWeight = FontWeight.Medium,
             textAlign = TextAlign.Center,
             maxLines = 1,
