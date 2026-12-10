@@ -5,7 +5,10 @@ import android.content.Context
 import android.os.SystemClock
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import br.com.ricardo.arcondicionado.cloud.CloudException
+import br.com.ricardo.arcondicionado.cloud.DaikinCloud
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -29,10 +32,16 @@ data class DeviceUi(
     /** Último comando não chegou; some na próxima leitura bem-sucedida. */
     val commandError: String? = null,
     val firmware: String? = null,
+    /** thing_id na nuvem Daikin; usado quando o ar não responde pela Wi-Fi local. */
+    val cloudId: String? = null,
 ) {
+    /** Local tem prioridade; a nuvem é usada fora de casa. */
+    val viaCloud: Boolean get() = ip == null && cloudId != null
+    private val reachable: Boolean get() = ip != null || cloudId != null
+
     fun connection(searching: Boolean): Connection = when {
-        ip != null && error == null -> Connection.CONNECTED
-        ip != null -> Connection.UNSTABLE
+        reachable && error == null -> Connection.CONNECTED
+        reachable -> Connection.UNSTABLE
         searching -> Connection.CONNECTING
         else -> Connection.OFFLINE
     }
@@ -42,6 +51,15 @@ data class UiState(
     val devices: List<DeviceUi>,
     val searching: Boolean = true,
     val message: String? = null,
+    val cloud: CloudUi = CloudUi(),
+)
+
+data class CloudUi(
+    val loggedIn: Boolean = false,
+    val email: String? = null,
+    val busy: Boolean = false,
+    /** Último erro da nuvem (login ou conexão). */
+    val error: String? = null,
 )
 
 class AcViewModel(app: Application) : AndroidViewModel(app) {
@@ -50,6 +68,7 @@ class AcViewModel(app: Application) : AndroidViewModel(app) {
     private val wifi = WifiNetwork(app).also { it.start() }
     private val client = DaikinClient { wifi.socketFactory() }
     private val discovery = NsdDiscovery(app)
+    private val cloud = DaikinCloud(app)
 
     private val configs = DeviceConfig.parse(BuildConfig.DAIKIN_DEVICES)
     private val keys = configs.map { runCatching { DaikinProtocol.decodeKey(it.key) }.getOrNull() }
@@ -61,6 +80,7 @@ class AcViewModel(app: Application) : AndroidViewModel(app) {
             },
             searching = configs.isNotEmpty(),
             message = if (configs.isEmpty()) "Nenhum aparelho configurado" else null,
+            cloud = CloudUi(loggedIn = cloud.loggedIn, email = cloud.email),
         )
     )
     val state: StateFlow<UiState> = _state.asStateFlow()
@@ -75,13 +95,50 @@ class AcViewModel(app: Application) : AndroidViewModel(app) {
         loopJob?.cancel()
         loopJob = null
         if (visible && configs.isNotEmpty()) loopJob = viewModelScope.launch { runLoop() }
+        if (!visible) cloud.disconnect()
+    }
+
+    /* ------------------------------------------------------------ Conta da nuvem */
+
+    fun cloudLogin(email: String, password: String) {
+        if (email.isBlank() || password.isEmpty()) {
+            _state.update { it.copy(cloud = it.cloud.copy(error = "Preencha e-mail e senha")) }
+            return
+        }
+        _state.update { it.copy(cloud = it.cloud.copy(busy = true, error = null)) }
+        viewModelScope.launch {
+            try {
+                cloud.login(email, password)
+                _state.update { it.copy(cloud = CloudUi(loggedIn = true, email = cloud.email)) }
+                retry()
+            } catch (e: Exception) {
+                _state.update { it.copy(cloud = it.cloud.copy(busy = false, error = e.message ?: "Falha no login")) }
+            }
+        }
+    }
+
+    fun cloudLogout() {
+        cloud.logout()
+        _state.update { s ->
+            s.copy(
+                cloud = CloudUi(),
+                devices = s.devices.map { if (it.ip == null) it.copy(cloudId = null, error = "Sem conexão") else it.copy(cloudId = null) },
+            )
+        }
     }
 
     fun retry() = setVisible(true)
 
     private suspend fun runLoop() {
-        wifi.await(8_000)
-        if (_state.value.devices.any { it.ip == null }) locate()
+        val onWifi = wifi.await(if (cloud.loggedIn) 4_000 else 8_000) != null
+        if (_state.value.devices.any { it.ip == null }) {
+            // Wi-Fi de casa e nuvem em paralelo: o local ganha quando responde.
+            coroutineScope {
+                if (onWifi) launch { locate() }
+                if (cloud.loggedIn) launch { linkCloud() }
+            }
+            finishSearch()
+        }
         while (true) {
             refreshAll()
             delay(POLL_MS)
@@ -108,13 +165,57 @@ class AcViewModel(app: Application) : AndroidViewModel(app) {
             }
         }
 
-        val found = _state.value.devices.count { it.ip != null }
+    }
+
+    private fun finishSearch() {
+        val found = _state.value.devices.count { it.ip != null || it.cloudId != null }
         _state.update {
             it.copy(
                 searching = false,
-                message = if (found == 0) "Nenhum ar encontrado.\nO relógio está na Wi-Fi de casa?" else null,
+                message = when {
+                    found > 0 -> null
+                    it.cloud.loggedIn -> "Nenhum ar encontrado.\n" + (it.cloud.error ?: "Sem resposta da nuvem")
+                    else -> "Nenhum ar encontrado.\nFora de casa? Entre com a conta Daikin nos Ajustes."
+                },
             )
         }
+    }
+
+    /** Casa cada aparelho do local.properties com a conta pela chave (é a mesma nos dois). */
+    private suspend fun linkCloud() {
+        try {
+            val things = cloud.things()
+            configs.forEachIndexed { i, c ->
+                val thing = things.firstOrNull { it.secretKey.trim() == c.key.trim() }
+                    ?: things.singleOrNull()?.takeIf { configs.size == 1 }
+                    ?: return@forEachIndexed
+                updateDevice(i) { it.copy(cloudId = thing.id) }
+                if (_state.value.devices[i].ip == null) readCloud(i, thing.id)
+            }
+            _state.update { it.copy(cloud = it.cloud.copy(error = null)) }
+        } catch (e: Exception) {
+            cloudFailed(e)
+        }
+    }
+
+    private suspend fun readCloud(i: Int, thingId: String) {
+        val reported = cloud.read(thingId)
+        failures[i] = 0
+        updateDevice(i) {
+            it.copy(
+                status = AcStatus.fromJson(reported, it.status),
+                canHeat = it.canHeat || reported.optString("ac_unit_type") == "HEAT_PUMP",
+                firmware = reported.optJSONObject("port1")?.optString("fw_ver")?.ifEmpty { null } ?: it.firmware,
+                error = if (reported.has("connected") && !reported.optBoolean("connected", true)) "Ar sem internet" else null,
+                commandError = null,
+            )
+        }
+    }
+
+    private fun cloudFailed(e: Exception) {
+        val message = e.message ?: "Erro na nuvem"
+        val wrongLogin = (e as? CloudException)?.wrongLogin == true
+        _state.update { it.copy(cloud = it.cloud.copy(error = if (wrongLogin) "$message. Entre de novo." else message)) }
     }
 
     private suspend fun tryDevice(i: Int, ip: String): Boolean {
@@ -144,10 +245,20 @@ class AcViewModel(app: Application) : AndroidViewModel(app) {
     private suspend fun refreshAll() {
         var lostAny = false
         _state.value.devices.forEachIndexed { i, d ->
+            // Logo depois de um comando, o aparelho ainda pode devolver o estado antigo.
+            val settle = if (d.viaCloud) CLOUD_SETTLE_MS else SETTLE_MS
+            if (SystemClock.elapsedRealtime() - lastCommandAt[i] < settle) return@forEachIndexed
+            if (d.viaCloud) {
+                try {
+                    readCloud(i, d.cloudId!!)
+                } catch (e: Exception) {
+                    cloudFailed(e)
+                    updateDevice(i) { it.copy(error = "Sem resposta da nuvem") }
+                }
+                return@forEachIndexed
+            }
             val ip = d.ip ?: return@forEachIndexed
             val key = keys[i] ?: return@forEachIndexed
-            // Logo depois de um comando, o aparelho ainda pode devolver o estado antigo.
-            if (SystemClock.elapsedRealtime() - lastCommandAt[i] < SETTLE_MS) return@forEachIndexed
             try {
                 val status = client.read(ip, key, "acstatus")
                 failures[i] = 0
@@ -158,13 +269,17 @@ class AcViewModel(app: Application) : AndroidViewModel(app) {
                 failures[i]++
                 if (failures[i] >= 3) {
                     lostAny = true
-                    updateDevice(i) { it.copy(ip = null, error = "Sem resposta, procurando…") }
+                    // Se tiver nuvem, a próxima leitura já vai por ela.
+                    updateDevice(i) { it.copy(ip = null, error = if (it.cloudId != null) null else "Sem resposta, procurando…") }
                 } else {
                     updateDevice(i) { it.copy(error = "Sem resposta") }
                 }
             }
         }
-        if (lostAny) locate()
+        if (lostAny && wifi.available) {
+            locate()
+            finishSearch()
+        }
     }
 
     fun setPower(i: Int, on: Boolean) = command(i, AcCommands.power(on)) { it.copy(power = on) }
@@ -236,7 +351,21 @@ class AcViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private suspend fun send(i: Int, port1: JSONObject) {
-        val ip = _state.value.devices[i].ip ?: return
+        val device = _state.value.devices[i]
+        if (device.viaCloud) {
+            try {
+                // A nuvem só confirma o pedido; o estado novo chega na próxima leitura.
+                cloud.send(device.cloudId!!, port1)
+                lastCommandAt[i] = SystemClock.elapsedRealtime()
+                updateDevice(i) { it.copy(commandError = null) }
+            } catch (e: Exception) {
+                lastCommandAt[i] = 0
+                cloudFailed(e)
+                updateDevice(i) { it.copy(commandError = "Não foi possível enviar o comando") }
+            }
+            return
+        }
+        val ip = device.ip ?: return
         val key = keys[i] ?: return
         try {
             val response = client.send(ip, key, AcCommands.wrap(port1))
@@ -256,11 +385,13 @@ class AcViewModel(app: Application) : AndroidViewModel(app) {
 
     override fun onCleared() {
         wifi.stop()
+        cloud.disconnect()
     }
 
     private companion object {
         const val POLL_MS = 10_000L
         const val SETTLE_MS = 4_000L
+        const val CLOUD_SETTLE_MS = 6_000L
         const val DEBOUNCE_MS = 700L
     }
 }

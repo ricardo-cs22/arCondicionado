@@ -46,6 +46,8 @@ class WifiNetwork(context: Context) {
     suspend fun await(timeoutMs: Long): Network? =
         withTimeoutOrNull(timeoutMs) { current.filterNotNull().first() }
 
+    val available: Boolean get() = current.value != null
+
     fun socketFactory(): SocketFactory = current.value?.socketFactory ?: SocketFactory.getDefault()
 }
 

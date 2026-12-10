@@ -101,6 +101,7 @@ fun ControlPager(
     onTouchAdjust: () -> Unit,
     onRetry: () -> Unit,
     onDevices: () -> Unit,
+    onCloud: () -> Unit,
     pagerModifier: Modifier = Modifier,
 ) {
     HorizontalPager(state = pagerState, modifier = pagerModifier.fillMaxSize()) { page ->
@@ -127,6 +128,7 @@ fun ControlPager(
                 onTouchAdjust = onTouchAdjust,
                 onRetry = onRetry,
                 onDevices = onDevices,
+                onCloud = onCloud,
                 pageCount = pagerState.pageCount,
             )
         }
@@ -355,6 +357,7 @@ private fun SettingsPage(
     onTouchAdjust: () -> Unit,
     onRetry: () -> Unit,
     onDevices: () -> Unit,
+    onCloud: () -> Unit,
     pageCount: Int,
 ) {
     val connection = device.connection(searching)
@@ -372,7 +375,7 @@ private fun SettingsPage(
                 Spacer(Modifier.width(5.dp))
                 Text(
                     text = when (connection) {
-                        Connection.CONNECTED -> "Conectado" + (device.ip?.let { " · $it" } ?: "")
+                        Connection.CONNECTED -> "Conectado" + (device.ip?.let { " · $it" } ?: if (device.viaCloud) " · nuvem" else "")
                         Connection.UNSTABLE -> "Reconectando…"
                         Connection.CONNECTING -> "Conectando..."
                         Connection.OFFLINE -> "Sem conexão"
@@ -389,6 +392,8 @@ private fun SettingsPage(
                 Spacer(Modifier.height(6.dp))
             }
             PillButton("Procurar aparelhos", onRetry)
+            Spacer(Modifier.height(6.dp))
+            PillButton("Conta Daikin", onCloud)
             if (multipleDevices) {
                 Spacer(Modifier.height(6.dp))
                 PillButton("Trocar aparelho", onDevices)

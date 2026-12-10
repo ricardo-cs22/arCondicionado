@@ -6,7 +6,8 @@
 
 App para **relógio Samsung Galaxy Watch8 (Wear OS)** que controla o **ar-condicionado Daikin** da casa do usuário. Faz o papel do app de celular **"Daikin Smart AC"** (versão brasileira), mas direto no pulso.
 
-- Controle **local**: o relógio fala direto com o aparelho pela **Wi-Fi de casa**. Não passa pela nuvem da Daikin, então **não funciona fora de casa**.
+- Controle **local**: em casa, o relógio fala direto com o aparelho pela **Wi-Fi**.
+- Controle pela **nuvem** (opcional): fora de casa (dados móveis/internet do celular), usa a mesma conta do app do celular (Ajustes → **Conta Daikin**). Veja a seção 4.8.
 - O protocolo é o mesmo da biblioteca **oficial** da Daikin Brasil, [`pyiotdevice`](https://github.com/daikin-br/pyiotdevice) (licença MIT), usada pela integração do Home Assistant [`daikin_br`](https://github.com/daikin-br/ha-custom-integration).
 - Uso pessoal: o APK é assinado com a chave de debug e instalado via `adb`. Não está na Play Store.
 
@@ -50,6 +51,7 @@ arCondicionado/
         │       ├── Network.kt          ← força uso da Wi-Fi + descoberta mDNS
         │       ├── AcViewModel.kt      ← estado da tela, busca dos aparelhos, polling, envio de comandos
         │       ├── MainActivity.kt     ← Activity + navegação (SwipeDismissableNavHost)
+        │       ├── cloud/              ← nuvem Daikin: Srp.kt (login Cognito), SigV4.kt, Mqtt.kt, SecureStore.kt, DaikinCloud.kt
         │       └── ui/
         │           ├── Theme.kt        ← paleta "Minimalista Premium Dark"
         │           ├── Icons.kt        ← ícones desenhados em Canvas (floco, gota, ventilador, sol...)
@@ -149,6 +151,17 @@ A resposta de um comando traz o estado completo novo, e o app usa esse estado pa
 3. Comandos são **otimistas**: a tela muda na hora e o comando sai em seguida. Se falhar, aparece "Não foi possível enviar o comando" (`commandError`) e a próxima leitura mostra o estado real.
 4. Depois de um comando, o polling daquele aparelho espera 4 s (`SETTLE_MS`), porque logo em seguida o aparelho pode devolver o estado antigo.
 
+### 4.8 Nuvem (fora de casa)
+API **não oficial** do app "Daikin Smart AC" (descoberta pelos projetos `cesarhmatias/DaikinAC-menubar`, `crossworth/daikin`, `ripventura/daikin-brazil-homekit`). Pode mudar sem aviso.
+1. **Login**: AWS Cognito `us-east-1_s6T1EfUgP`, fluxo `USER_SRP_AUTH` (SRP-6a 3072 bits em `cloud/Srp.kt`; a senha nunca sai do relógio). Cliente `2tl54…` (sem segredo); se falhar, tenta `2ut21…` (com SECRET_HASH). Renova com `REFRESH_TOKEN_AUTH`; se o refresh vencer, entra de novo com a senha guardada.
+2. **Aparelhos**: `POST https://dmb.iotalabs.co.in/devices/thinginfo/managething` com `Authorization: <IdToken>` e `{"request_type":"GET_THING_INFO","user_name":<sub>,"access_token":...}`. Cada aparelho tem `thing_id` e `thing_metadata.thing_secret_key` (= a mesma chave do local.properties; é assim que o app casa os dois).
+3. **Credenciais AWS**: Cognito Identity `GetId` + `GetCredentialsForIdentity` com `Logins = {"cognito-idp.us-east-1.amazonaws.com/us-east-1_s6T1EfUgP": IdToken}`.
+4. **MQTT** 3.1.1 por WebSocket (`wss://a2zl28lcjjddi3-ats.iot.us-east-1.amazonaws.com/mqtt`, subprotocolo `mqtt`, URL assinada SigV4 serviço `iotdevicegateway`, token de sessão depois da assinatura). Cliente mínimo em `cloud/Mqtt.kt` sobre OkHttp.
+5. **Shadow**: `$aws/things/<thing_id>/shadow/get` (resposta em `get/accepted`, `state.reported` = `{"port1":{...}, "connected", "ac_unit_type"}`, mesmo formato do local) e `.../shadow/update` com `{"state":{"desired":{"port1":{...},"src":5}}}`. Pedido e resposta casam pelo `clientToken`.
+- O `AcViewModel` tenta Wi-Fi local e nuvem em paralelo; o local tem prioridade (`DeviceUi.viaCloud`). Pela nuvem a resposta do comando não traz o estado: a tela fica otimista e a leitura volta 6 s depois (`CLOUD_SETTLE_MS`).
+- Login guardado cifrado com chave do Android Keystore (`SecureStore`, prefs `nuvem`). `allowBackup=false`.
+- Existe também `/energydata/device-kwh-data` (consumo em kWh), ainda não usado.
+
 ### 4.7 Interface (redesign)
 - **Tela de referência:** Galaxy Watch8 **40 mm** = 438 px a 340 dpi ≈ **206 dp**. `RoundCanvas` desenha numa área fixa de 206 dp e escala para a tela real (no 44 mm cresce proporcionalmente). As posições em `MainLayout` são absolutas nessa área: ao mexer, confira se tudo cabe no círculo.
 - **Aro:** no Watch8 o aro digital aparece como `detent_bezel` (ROTARY_ENCODER). Cada clique chega como ±1 × `scaledVerticalScrollFactor` (≈ 136 px). `rotaryStepper` acumula e dá **no máximo 1 passo por evento**, com limiar de 0,5 × fator, e zera ao passar o limiar ou inverter o sentido. Coroas contínuas (frações) também funcionam. Para depurar: `adb shell setprop log.tag.AcRotary DEBUG` e `adb shell input rotaryencoder scroll --axis SCROLL,-1`.
@@ -205,6 +218,7 @@ Teste rápido no PC, sem o relógio: dá para ler o aparelho com um script que a
 4. O ícone do app é a logo da Daikin (`res/drawable-nodpi/ic_launcher_foreground.png`, fundo branco), a pedido do usuário e só para uso pessoal no relógio dele. Não publique nem distribua o APK com essa logo.
 5. Mantenha os testes passando (`testReleaseUnitTest`). Mudou o protocolo? Escreva um teste que não dependa do aparelho.
 6. Os textos da interface são em **português do Brasil**.
+7. **Nuvem**: nunca peça, leia, registre em log nem envie a outro lugar a senha ou os tokens da conta Daikin do usuário. Ele digita a senha no próprio relógio. A regra 1 vale também para comandos pela nuvem (`shadow/update`).
 
 ## 8. Ideias de evolução (ainda não feitas)
 

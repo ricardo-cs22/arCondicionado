@@ -19,6 +19,7 @@ import androidx.wear.compose.navigation.composable
 import androidx.wear.compose.navigation.rememberSwipeDismissableNavController
 import androidx.wear.compose.navigation.rememberSwipeDismissableNavHostState
 import br.com.ricardo.arcondicionado.ui.AcTheme
+import br.com.ricardo.arcondicionado.ui.CloudScreen
 import br.com.ricardo.arcondicionado.ui.ControlPager
 import br.com.ricardo.arcondicionado.ui.DeviceListScreen
 import br.com.ricardo.arcondicionado.ui.FanScreen
@@ -107,9 +108,13 @@ private fun App(viewModel: AcViewModel) {
                 onDevices = {
                     if (!nav.popBackStack("list", inclusive = false)) nav.navigate("list")
                 },
+                onCloud = { nav.navigate("cloud") },
                 // Pager e "deslizar para voltar" convivem: só a borda esquerda volta.
                 pagerModifier = Modifier.edgeSwipeToDismiss(swipeState),
             )
+        }
+        composable("cloud") {
+            CloudScreen(state.cloud, onLogin = viewModel::cloudLogin, onLogout = viewModel::cloudLogout)
         }
         composable("temp/{i}") { entry ->
             val i = indexOf(entry)
