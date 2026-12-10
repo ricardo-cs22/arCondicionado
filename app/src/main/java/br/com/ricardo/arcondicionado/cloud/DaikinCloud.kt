@@ -204,6 +204,7 @@ class DaikinCloud(context: Context) {
             val json = runCatching { JSONObject(text) }.getOrElse { JSONObject() }
             if (res.isSuccessful) return json
             val type = json.optString("__type").substringAfterLast('#')
+            Log.w(TAG, "Cognito ${res.code}: $type - ${json.optString("message")}")
             val wrong = type in setOf(
                 "NotAuthorizedException", "UserNotFoundException",
                 "UserNotConfirmedException", "PasswordResetRequiredException",

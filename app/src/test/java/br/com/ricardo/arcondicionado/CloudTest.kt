@@ -31,7 +31,7 @@ class CloudTest {
         val bigB = CognitoSrp.K.multiply(v).add(CognitoSrp.G.modPow(b, CognitoSrp.N)).mod(CognitoSrp.N)
 
         val client = CognitoSrp(pool)
-        val clientKey = client.passwordKey(user, password, bigB, salt)
+        val clientKey = client.passwordKey(user, password, bigB, salt.toString(16))
 
         val u = CognitoSrp.hashHex(CognitoSrp.padHex(client.bigA) + CognitoSrp.padHex(bigB))
         val serverS = client.bigA.multiply(v.modPow(u, CognitoSrp.N)).modPow(b, CognitoSrp.N)
@@ -42,7 +42,17 @@ class CloudTest {
         val serverKey = CognitoSrp.hmac(prk, "Caldera Derived Key".toByteArray() + byteArrayOf(1)).copyOf(16)
 
         assertArrayEquals(serverKey, clientKey)
-        assertFalse(client.passwordKey(user, "senha errada", bigB, salt).contentEquals(serverKey))
+        assertFalse(client.passwordKey(user, "senha errada", bigB, salt.toString(16)).contentEquals(serverKey))
+    }
+
+    /** Valores de referência gerados com a pycognito (a mesma lógica do app oficial). */
+    @Test
+    fun srpMatchesPycognito() {
+        val srp = CognitoSrp("s6T1EfUgP", smallA = BigInteger("1234567890abcdef1234567890abcdef", 16))
+        val bigB = CognitoSrp.G.modPow(BigInteger.valueOf(987654321), CognitoSrp.N)
+        fun key(salt: String) = srp.passwordKey("abc-123", "senha.10", bigB, salt).joinToString("") { "%02x".format(it) }
+        assertEquals("9e186504cde45e1af7597b786a6ae00a", key("0a1b2c3d4e5f60718293a4b5c6d7e8f9"))
+        assertEquals("80768703f2bbdd2754ae1cb4e6d0d43b", key("9a1b2c3d4e5f60718293a4b5c6d7e8f9"))
     }
 
     @Test

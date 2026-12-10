@@ -17,9 +17,11 @@ import javax.crypto.spec.SecretKeySpec
  */
 class CognitoSrp(
     private val poolName: String,
-    private val random: SecureRandom = SecureRandom(),
+    random: SecureRandom = SecureRandom(),
+    /** Só para testes: fixa o "a" secreto. */
+    smallA: BigInteger? = null,
 ) {
-    private val a: BigInteger = BigInteger(1, ByteArray(128).also { random.nextBytes(it) }).mod(N)
+    private val a: BigInteger = smallA ?: BigInteger(1, ByteArray(128).also { random.nextBytes(it) }).mod(N)
     val bigA: BigInteger = G.modPow(a, N)
 
     init {
@@ -30,12 +32,13 @@ class CognitoSrp(
     val srpA: String get() = bigA.toString(16)
 
     /** Chave de 16 bytes derivada (HKDF "Caldera Derived Key"). */
-    fun passwordKey(userId: String, password: String, serverB: BigInteger, salt: BigInteger): ByteArray {
+    fun passwordKey(userId: String, password: String, serverB: BigInteger, saltHex: String): ByteArray {
         require(serverB.mod(N) != BigInteger.ZERO) { "B inválido" }
         val u = hashHex(padHex(bigA) + padHex(serverB))
         require(u != BigInteger.ZERO) { "u inválido" }
         val userHash = sha256("$poolName$userId:$password".toByteArray(Charsets.UTF_8)).toHex()
-        val x = hashHex(padHex(salt) + userHash)
+        // O sal é usado como o texto que veio do servidor (zeros à esquerda contam).
+        val x = hashHex(padHex(saltHex) + userHash)
         val gx = G.modPow(x, N)
         val s = serverB.subtract(K.multiply(gx)).mod(N).modPow(a.add(u.multiply(x)), N)
         return hkdf(hexToBytes(padHex(s)), hexToBytes(padHex(u)))
@@ -50,7 +53,7 @@ class CognitoSrp(
         secretBlock: String,
         now: Date = Date(),
     ): Map<String, String> {
-        val key = passwordKey(userId, password, BigInteger(srpB, 16), BigInteger(salt, 16))
+        val key = passwordKey(userId, password, BigInteger(srpB, 16), salt)
         val timestamp = timestamp(now)
         val mac = Mac.getInstance("HmacSHA256").apply { init(SecretKeySpec(key, "HmacSHA256")) }
         mac.update(poolName.toByteArray(Charsets.UTF_8))
@@ -82,11 +85,12 @@ class CognitoSrp(
         val K: BigInteger = hashHex(padHex(N) + padHex(G))
 
         /** Hex com número par de dígitos e sem parecer negativo (como o Cognito espera). */
-        fun padHex(value: BigInteger): String {
-            val hex = value.toString(16)
+        fun padHex(value: BigInteger): String = padHex(value.toString(16))
+
+        fun padHex(hex: String): String {
             return when {
                 hex.length % 2 == 1 -> "0$hex"
-                hex[0] in "89abcdef" -> "00$hex"
+                hex[0] in "89abcdefABCDEF" -> "00$hex"
                 else -> hex
             }
         }
