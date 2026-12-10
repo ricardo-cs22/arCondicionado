@@ -179,6 +179,12 @@ class AcViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setHSwing(i: Int, on: Boolean) = command(i, AcCommands.hSwing(on)) { it.copy(hSwing = on) }
 
+    /** Como na integração oficial, o modo eco só é enviado com o aparelho ligado. */
+    fun setEcono(i: Int, on: Boolean) {
+        if (_state.value.devices.getOrNull(i)?.status?.power != true) return
+        command(i, AcCommands.econo(on)) { it.copy(econo = on) }
+    }
+
     /**
      * Muda na tela na hora e só envia depois que a pessoa para de mexer (único debounce do app,
      * usado pelo aro e pelos botões de toque). Devolve true se o valor mudou (para a vibração).

@@ -101,6 +101,7 @@ private fun App(viewModel: AcViewModel) {
                         if (horizontal) viewModel.setHSwing(i, !it.hSwing) else viewModel.setVSwing(i, !it.vSwing)
                     }
                 },
+                onEco = { device.status?.let { viewModel.setEcono(i, !it.econo) } },
                 onTouchAdjust = { nav.navigate("temp/$i") },
                 onRetry = viewModel::retry,
                 onDevices = {

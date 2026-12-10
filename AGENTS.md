@@ -120,8 +120,9 @@ Códigos:
 | `mode` | 3 Frio, 2 Seco, 6 Ventilar, 1 Automático, 4 Quente (0 e 7 são tratados como Automático) |
 | `fan` | 17 Automático, 18 Silencioso, 3 / 4 / 5 / 6 / 7 = velocidades 1 a 5 |
 | `temperature` | número em °C (o app arredonda para inteiro) |
-| `v_swing`, `h_swing` | 0/1. Oscilação vertical/horizontal: botão ↕ (e ↔ se `/device` trouxer `h_sw: 1`) no fim da barra inferior; ciano = ligada |
-| `coanda`, `econo`, `powerchill` | 0/1. Existem no protocolo, mas **o app ainda não usa** |
+| `v_swing`, `h_swing` | 0/1. Oscilação vertical/horizontal: botão ↕ (e ↔ se `/device` trouxer `h_sw: 1`) à esquerda do ícone do modo, no topo; ciano = ligada |
+| `econo` | 0/1. Modo eco: folha à direita do ícone do modo, no topo; verde = ligado. Só com o aparelho ligado (igual à integração oficial) |
+| `coanda`, `powerchill` | 0/1. Existem no protocolo, mas **o app ainda não usa** |
 
 Comandos enviados (sempre dentro de `{"port1": {...}}`):
 
@@ -132,6 +133,7 @@ Comandos enviados (sempre dentro de `{"port1": {...}}`):
 | Temperatura | `{"port1":{"temperature":23}}` |
 | Ventilação | `{"port1":{"fan":5}}` |
 | Oscilação | `{"port1":{"v_swing":1}}` / `{"port1":{"h_swing":1}}` |
+| Eco | ligar `{"port1":{"econo":1}}`, desligar `{"port1":{"powerchill":0,"econo":0}}` (presets ECO/NONE da integração oficial) |
 
 A resposta de um comando traz o estado completo novo, e o app usa esse estado para atualizar a tela. Campos ausentes mantêm o valor anterior (`AcStatus.fromJson(json, previous)`).
 
@@ -206,7 +208,7 @@ Teste rápido no PC, sem o relógio: dá para ler o aparelho com um script que a
 
 ## 8. Ideias de evolução (ainda não feitas)
 
-- Presets: Econômico (`econo`) e Turbo (`powerchill`). Na integração oficial, o Turbo bloqueia mudanças de temperatura e de ventilação.
+- Preset Turbo (`powerchill`). Na integração oficial, o Turbo bloqueia mudanças de temperatura e de ventilação.
 - Timer de ligar/desligar (`on_timer_*`, `off_timer_*`).
 - **Tile** do Wear OS (atalho na lateral do mostrador) e **complicação** com a temperatura.
 - Configurar aparelhos e chaves pelo próprio relógio, sem recompilar.

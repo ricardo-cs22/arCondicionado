@@ -98,6 +98,15 @@ class DaikinProtocolTest {
     }
 
     @Test
+    fun ecoFollowsOfficialPresets() {
+        assertEquals("{\"econo\":1}", AcCommands.econo(true).toString())
+        val off = AcCommands.econo(false)
+        assertEquals(0, off.getInt("econo"))
+        assertEquals(0, off.getInt("powerchill"))
+        assertTrue(AcStatus.fromJson(JSONObject("{\"port1\":{\"econo\":1}}"))!!.econo)
+    }
+
+    @Test
     fun partialStatusKeepsPreviousValues() {
         val previous = AcStatus(true, AcMode.COOL, 22, FanSpeed.AUTO, 26.0, 30.0)
         val s = AcStatus.fromJson(JSONObject("{\"port1\":{\"power\":0}}"), previous)!!

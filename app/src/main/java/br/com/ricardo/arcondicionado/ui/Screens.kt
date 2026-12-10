@@ -97,6 +97,7 @@ fun ControlPager(
     onMode: () -> Unit,
     onFanList: () -> Unit,
     onSwing: (horizontal: Boolean) -> Unit,
+    onEco: () -> Unit,
     onTouchAdjust: () -> Unit,
     onRetry: () -> Unit,
     onDevices: () -> Unit,
@@ -114,6 +115,7 @@ fun ControlPager(
                 onMode = onMode,
                 onFanList = onFanList,
                 onSwing = onSwing,
+                onEco = onEco,
                 onTouchAdjust = onTouchAdjust,
                 onRetry = onRetry,
                 pageCount = pagerState.pageCount,
@@ -142,6 +144,7 @@ private fun ControlPage(
     onMode: () -> Unit,
     onFanList: () -> Unit,
     onSwing: (horizontal: Boolean) -> Unit,
+    onEco: () -> Unit,
     onTouchAdjust: () -> Unit,
     onRetry: () -> Unit,
     pageCount: Int,
@@ -211,6 +214,7 @@ private fun ControlPage(
                     },
                     onFanList = onFanList,
                     onSwing = onSwing,
+                    onEco = onEco,
                     onCenterTap = {
                         if (target == BezelTarget.FAN) target = BezelTarget.TEMPERATURE else onTouchAdjust()
                     },
@@ -234,6 +238,7 @@ private fun MainLayout(
     onFanTap: () -> Unit,
     onFanList: () -> Unit,
     onSwing: (horizontal: Boolean) -> Unit,
+    onEco: () -> Unit,
     onCenterTap: () -> Unit,
 ) {
     val fanMode = target == BezelTarget.FAN
@@ -243,12 +248,16 @@ private fun MainLayout(
     val fanIndex = fanOrder.indexOf(status.fan).coerceAtLeast(0)
 
     Box(Modifier.fillMaxSize()) {
-        // 1. Ícone do modo no topo
-        AcIcon(
-            status.mode.glyph(),
-            if (status.power) Palette.Cyan else Palette.Off,
-            17.dp,
-            Modifier.align(Alignment.TopCenter).offset(y = 12.dp),
+        // 1. Topo: oscilação · ícone do modo · eco
+        TopBar(
+            modeGlyph = status.mode.glyph(),
+            power = status.power,
+            vSwing = status.vSwing.takeIf { device.canVSwing },
+            hSwing = status.hSwing.takeIf { device.canHSwing },
+            eco = status.econo,
+            onSwing = onSwing,
+            onEco = onEco,
+            modifier = Modifier.align(Alignment.TopCenter).offset(y = 6.dp),
         )
 
         // 2. Arco + valor central (temperatura ou, no modo ventilação, a velocidade)
@@ -328,9 +337,6 @@ private fun MainLayout(
             onMode = onMode,
             onFan = onFanTap,
             onFanLongClick = onFanList,
-            vSwing = status.vSwing.takeIf { device.canVSwing },
-            hSwing = status.hSwing.takeIf { device.canHSwing },
-            onSwing = onSwing,
             modifier = Modifier.align(Alignment.TopCenter).offset(y = 170.dp),
         )
     }

@@ -20,7 +20,7 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /** Ícones desenhados em vetor (sem biblioteca de ícones), finos e simples. */
-enum class Glyph { Snowflake, Droplet, Fan, Auto, Sun, Thermometer, Power, SwingV, SwingH }
+enum class Glyph { Snowflake, Droplet, Fan, Auto, Sun, Thermometer, Power, SwingV, SwingH, Leaf }
 
 fun AcMode.glyph(): Glyph = when (this) {
     AcMode.COOL -> Glyph.Snowflake
@@ -43,8 +43,22 @@ fun AcIcon(glyph: Glyph, color: Color, size: Dp, modifier: Modifier = Modifier) 
             Glyph.Power -> power(color)
             Glyph.SwingV -> swing(color)
             Glyph.SwingH -> rotate(90f) { swing(color) }
+            Glyph.Leaf -> leaf(color)
         }
     }
+}
+
+/** Folha (modo eco): contorno em gota inclinada com nervura central. */
+private fun DrawScope.leaf(color: Color) {
+    val w = u(0.09f)
+    val outline = Path().apply {
+        moveTo(u(0.14f), u(0.86f))
+        cubicTo(u(0.10f), u(0.40f), u(0.40f), u(0.12f), u(0.88f), u(0.12f))
+        cubicTo(u(0.88f), u(0.60f), u(0.60f), u(0.90f), u(0.14f), u(0.86f))
+        close()
+    }
+    drawPath(outline, color, style = Stroke(w, cap = StrokeCap.Round))
+    drawLine(color, p(0.14f, 0.86f), p(0.62f, 0.38f), w, StrokeCap.Round)
 }
 
 /** Seta dupla (↕): oscilação. */

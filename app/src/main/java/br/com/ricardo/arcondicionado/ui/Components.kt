@@ -354,10 +354,6 @@ fun ModeFanBar(
     onMode: () -> Unit,
     onFan: () -> Unit,
     onFanLongClick: () -> Unit,
-    /** null = o aparelho não tem essa oscilação. */
-    vSwing: Boolean? = null,
-    hSwing: Boolean? = null,
-    onSwing: (horizontal: Boolean) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     Row(
@@ -365,35 +361,63 @@ fun ModeFanBar(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         BarItem(modeGlyph, modeText, active = false, onClick = onMode)
-        BarDot()
+        Box(Modifier.size(3.dp).clip(CircleShape).background(Muted.copy(alpha = 0.7f)))
         BarItem(Glyph.Fan, fanText, active = fanActive, onClick = onFan, onLongClick = onFanLongClick)
-        vSwing?.let { BarDot(); SwingToggle(Glyph.SwingV, it) { onSwing(false) } }
-        hSwing?.let { BarDot(); SwingToggle(Glyph.SwingH, it) { onSwing(true) } }
+    }
+}
+
+/**
+ * Topo: [oscilação]  ícone do modo  [eco].
+ * Oscilação ligada = ciano; eco ligado = verde; desligados = cinza.
+ * vSwing/hSwing null = o aparelho não tem essa oscilação.
+ */
+@Composable
+fun TopBar(
+    modeGlyph: Glyph,
+    power: Boolean,
+    vSwing: Boolean?,
+    hSwing: Boolean?,
+    eco: Boolean,
+    onSwing: (horizontal: Boolean) -> Unit,
+    onEco: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.width(44.dp), horizontalArrangement = Arrangement.End) {
+            hSwing?.let { TopToggle(Glyph.SwingH, it, Palette.Cyan) { onSwing(true) } }
+            vSwing?.let { TopToggle(Glyph.SwingV, it, Palette.Cyan) { onSwing(false) } }
+        }
+        Box(Modifier.size(width = 30.dp, height = 28.dp), contentAlignment = Alignment.Center) {
+            AcIcon(modeGlyph, if (power) Palette.Cyan else Palette.Off, 17.dp)
+        }
+        Row(Modifier.width(44.dp), horizontalArrangement = Arrangement.Start) {
+            TopToggle(Glyph.Leaf, eco && power, Palette.Green, enabled = power, onClick = onEco)
+        }
     }
 }
 
 @Composable
-private fun BarDot() {
-    Box(Modifier.size(3.dp).clip(CircleShape).background(Muted.copy(alpha = 0.7f)))
-}
-
-/** Oscilação: ícone ciano quando ligada, cinza quando parada. */
-@Composable
-private fun SwingToggle(glyph: Glyph, on: Boolean, onClick: () -> Unit) {
+private fun TopToggle(glyph: Glyph, on: Boolean, onColor: Color, enabled: Boolean = true, onClick: () -> Unit) {
     val view = LocalView.current
-    val fg by animateColorAsState(if (on) Palette.Cyan else Muted.copy(alpha = 0.6f), tween(200), label = "swing")
+    val fg by animateColorAsState(
+        when {
+            on -> onColor
+            enabled -> Muted.copy(alpha = 0.7f)
+            else -> Palette.Off
+        },
+        tween(200), label = "topToggle",
+    )
     Box(
         Modifier
-            .fillMaxHeight()
+            .size(28.dp)
             .clip(CircleShape)
-            .clickable {
+            .clickable(enabled = enabled) {
                 view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
                 onClick()
-            }
-            .padding(horizontal = 8.dp),
+            },
         contentAlignment = Alignment.Center,
     ) {
-        AcIcon(glyph, fg, 13.dp)
+        AcIcon(glyph, fg, 14.dp)
     }
 }
 
