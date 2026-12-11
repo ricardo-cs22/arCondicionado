@@ -11,6 +11,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -386,12 +387,15 @@ private fun SettingsPage(
                 Text("Firmware $it", color = Palette.TextSecondary, fontSize = 9.sp)
             }
             Spacer(Modifier.height(6.dp))
-            MenuButton("Procurar aparelhos", MenuIcon.Search, onRetry)
-            Spacer(Modifier.height(4.dp))
-            MenuButton("Conta Daikin", MenuIcon.Account, onCloud)
-            if (multipleDevices) {
+            // Todos os botões com a mesma largura (a do maior)
+            Column(Modifier.width(IntrinsicSize.Max)) {
+                MenuButton("Procurar aparelhos", MenuIcon.Search, onRetry, Modifier.fillMaxWidth())
                 Spacer(Modifier.height(4.dp))
-                MenuButton("Trocar aparelho", MenuIcon.Search, onDevices)
+                MenuButton("Conta Daikin", MenuIcon.Account, onCloud, Modifier.fillMaxWidth())
+                if (multipleDevices) {
+                    Spacer(Modifier.height(4.dp))
+                    MenuButton("Trocar aparelho", MenuIcon.Search, onDevices, Modifier.fillMaxWidth())
+                }
             }
         }
         PageDots(pageCount, 1, Modifier.align(Alignment.TopCenter).offset(y = 200.dp))
