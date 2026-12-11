@@ -363,13 +363,14 @@ private fun SettingsPage(
     val connection = device.connection(searching)
     RoundCanvas {
         Column(
-            modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 22.dp),
+            modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 22.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            ScreenTitle("Ajustes")
-            Text(device.config.name, color = Palette.Text, fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1)
-            Spacer(Modifier.height(3.dp))
+            MenuIconView(MenuIcon.Gear, Palette.TextSecondary, 12.dp)
+            Spacer(Modifier.height(4.dp))
+            Text(device.config.name, color = Palette.Text, fontSize = 14.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+            Spacer(Modifier.height(2.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 ConnectionDot(connection, 6.dp)
                 Spacer(Modifier.width(5.dp))
@@ -386,17 +387,17 @@ private fun SettingsPage(
             device.firmware?.let {
                 Text("Firmware $it", color = Palette.TextSecondary, fontSize = 9.sp)
             }
-            Spacer(Modifier.height(10.dp))
-            if (device.status?.canAdjustTemperature == true) {
-                PillButton("Ajustar por toque", onTouchAdjust)
-                Spacer(Modifier.height(6.dp))
-            }
-            PillButton("Procurar aparelhos", onRetry)
             Spacer(Modifier.height(6.dp))
-            PillButton("Conta Daikin", onCloud)
+            if (device.status?.canAdjustTemperature == true) {
+                MenuButton("Ajustar por toque", MenuIcon.Touch, onTouchAdjust)
+                Spacer(Modifier.height(4.dp))
+            }
+            MenuButton("Procurar aparelhos", MenuIcon.Search, onRetry)
+            Spacer(Modifier.height(4.dp))
+            MenuButton("Conta Daikin", MenuIcon.Account, onCloud)
             if (multipleDevices) {
-                Spacer(Modifier.height(6.dp))
-                PillButton("Trocar aparelho", onDevices)
+                Spacer(Modifier.height(4.dp))
+                MenuButton("Trocar aparelho", MenuIcon.Search, onDevices)
             }
         }
         PageDots(pageCount, 1, Modifier.align(Alignment.TopCenter).offset(y = 200.dp))
