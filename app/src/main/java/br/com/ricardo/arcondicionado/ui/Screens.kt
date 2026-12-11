@@ -11,7 +11,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -126,7 +125,6 @@ fun ControlPager(
                 device = device,
                 searching = searching,
                 multipleDevices = multipleDevices,
-                onTouchAdjust = onTouchAdjust,
                 onRetry = onRetry,
                 onDevices = onDevices,
                 onCloud = onCloud,
@@ -355,7 +353,6 @@ private fun SettingsPage(
     device: DeviceUi,
     searching: Boolean,
     multipleDevices: Boolean,
-    onTouchAdjust: () -> Unit,
     onRetry: () -> Unit,
     onDevices: () -> Unit,
     onCloud: () -> Unit,
@@ -389,14 +386,7 @@ private fun SettingsPage(
                 Text("Firmware $it", color = Palette.TextSecondary, fontSize = 9.sp)
             }
             Spacer(Modifier.height(6.dp))
-            // Os dois primeiros com a mesma largura (a do maior)
-            Column(Modifier.width(IntrinsicSize.Max)) {
-                if (device.status?.canAdjustTemperature == true) {
-                    MenuButton("Ajustar por toque", MenuIcon.Touch, onTouchAdjust, Modifier.fillMaxWidth())
-                    Spacer(Modifier.height(4.dp))
-                }
-                MenuButton("Procurar aparelhos", MenuIcon.Search, onRetry, Modifier.fillMaxWidth())
-            }
+            MenuButton("Procurar aparelhos", MenuIcon.Search, onRetry)
             Spacer(Modifier.height(4.dp))
             MenuButton("Conta Daikin", MenuIcon.Account, onCloud)
             if (multipleDevices) {

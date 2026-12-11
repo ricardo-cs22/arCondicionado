@@ -31,7 +31,7 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /** Ícones de contorno do menu de Ajustes, desenhados à mão (sem biblioteca de ícones). */
-enum class MenuIcon { Gear, Touch, Search, Account }
+enum class MenuIcon { Gear, Search, Account }
 
 /** Cinza neutro dos botões do menu. */
 private val MenuSurface = Color(0xFF232427)
@@ -43,7 +43,6 @@ fun MenuIconView(icon: MenuIcon, tint: Color, size: Dp = 16.dp, modifier: Modifi
         val stroke = Stroke(width = s * 0.085f, cap = StrokeCap.Round, join = StrokeJoin.Round)
         when (icon) {
             MenuIcon.Gear -> gear(tint, stroke, s)
-            MenuIcon.Touch -> touch(tint, stroke, s)
             MenuIcon.Search -> search(tint, stroke, s)
             MenuIcon.Account -> account(tint, stroke, s)
         }
@@ -72,22 +71,6 @@ private fun DrawScope.gear(tint: Color, stroke: Stroke, s: Float) {
     path.close()
     drawPath(path, tint, style = stroke)
     drawCircle(tint, radius = s * 0.14f, center = c, style = stroke)
-}
-
-private fun DrawScope.touch(tint: Color, stroke: Stroke, s: Float) {
-    // dedo apontando para um toque, com onda em volta da ponta
-    val tip = Offset(s * 0.42f, s * 0.30f)
-    drawArc(tint, 200f, 140f, false, Offset(tip.x - s * 0.22f, tip.y - s * 0.22f), Size(s * 0.44f, s * 0.44f), style = stroke)
-    val finger = Path().apply {
-        moveTo(tip.x - s * 0.07f, s * 0.95f)
-        lineTo(tip.x - s * 0.07f, tip.y)
-        cubicTo(tip.x - s * 0.07f, tip.y - s * 0.10f, tip.x + s * 0.07f, tip.y - s * 0.10f, tip.x + s * 0.07f, tip.y)
-        lineTo(tip.x + s * 0.07f, s * 0.55f)
-        lineTo(s * 0.80f, s * 0.62f)
-        cubicTo(s * 0.88f, s * 0.64f, s * 0.88f, s * 0.70f, s * 0.86f, s * 0.75f)
-        lineTo(s * 0.78f, s * 0.95f)
-    }
-    drawPath(finger, tint, style = stroke)
 }
 
 private fun DrawScope.search(tint: Color, stroke: Stroke, s: Float) {
